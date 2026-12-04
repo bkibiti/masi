@@ -18,6 +18,7 @@ use App\Http\Controllers\MyGuaranteeController;
 use App\Http\Controllers\MyLoanController;
 use App\Http\Controllers\MyProfileController;
 use App\Http\Controllers\MyStatementController;
+use App\Http\Controllers\CollectController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\PaymentTypeController;
@@ -118,6 +119,7 @@ Route::middleware(['auth', EnsurePasswordIsNotExpired::class])->group(function (
 
     // Loans
     Route::get('loans', [LoanController::class, 'index'])->name('loans.index')->middleware('can:View Loans');
+    Route::get('loans/list', [LoanController::class, 'list'])->name('loans.list')->middleware('can:View Loans');
     Route::get('loans/create', [LoanController::class, 'create'])->name('loans.create')->middleware('can:Manage Loans');
     Route::post('loans', [LoanController::class, 'store'])->name('loans.store')->middleware('can:Manage Loans');
     Route::get('loans/preview', [LoanController::class, 'preview'])->name('loans.preview')->middleware('can:Manage Loans');
@@ -133,6 +135,11 @@ Route::middleware(['auth', EnsurePasswordIsNotExpired::class])->group(function (
 
     // Contributions: register + payments
     Route::get('contributions/register', [ContributionController::class, 'register'])->name('contributions.register')->middleware('can:View Contributions');
+
+    // Collect: quick entry of monthly fees and loan repayments (phone-first)
+    Route::get('collect', [CollectController::class, 'index'])->name('collect.index')->middleware('can:Record Payments');
+    Route::post('collect', [CollectController::class, 'store'])->name('collect.store')->middleware('can:Record Payments');
+    Route::post('collect/undo', [CollectController::class, 'undo'])->name('collect.undo')->middleware('can:Record Payments');
 
     Route::get('contributions/payments', [PaymentController::class, 'index'])->name('contributions.payments.index')->middleware('can:View Contributions');
     Route::get('contributions/payments/preview', [PaymentController::class, 'preview'])->name('contributions.payments.preview')->middleware('can:Record Payments');

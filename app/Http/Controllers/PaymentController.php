@@ -26,6 +26,11 @@ class PaymentController extends Controller
         $memberId = $request->query('member_id');
         $paymentMethodId = $request->query('payment_method_id');
         $paymentTypeId = $request->query('payment_type_id');
+        $showAll = $request->boolean('all');
+
+        // Without any filter, only the most recent payments are listed; filters (or "show all") list every match.
+        $filtered = $showAll || $from || $to || $memberId || $paymentMethodId || $paymentTypeId;
+        $latestLimit = 20;
 
         $payments = Payment::query()
             ->with(['member', 'recorder', 'paymentMethod', 'paymentType'])
@@ -36,14 +41,17 @@ class PaymentController extends Controller
             ->when($paymentTypeId, fn ($q) => $q->where('payment_type_id', $paymentTypeId))
             ->latest('paid_on')
             ->latest('id')
+            ->when(! $filtered, fn ($q) => $q->limit($latestLimit))
             ->get();
+
+        $totalPayments = $filtered ? $payments->count() : Payment::count();
 
         $members = Member::orderBy('name')->get();
         $paymentMethods = PaymentMethod::orderBy('name')->get();
         $paymentTypes = PaymentType::orderBy('name')->get();
 
         return view('contributions.payments.index', compact(
-            'payments', 'members', 'paymentMethods', 'paymentTypes', 'from', 'to', 'memberId', 'paymentMethodId', 'paymentTypeId'
+            'payments', 'members', 'paymentMethods', 'paymentTypes', 'from', 'to', 'memberId', 'paymentMethodId', 'paymentTypeId', 'filtered', 'latestLimit', 'totalPayments'
         ));
     }
 

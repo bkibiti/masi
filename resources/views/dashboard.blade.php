@@ -13,11 +13,6 @@
     .gs-split { display: flex; height: 24px; border-radius: 6px; overflow: hidden; gap: 2px; background: #E6E9F0; }
     .gs-dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
     .gs-tile { border-radius: 8px; padding: 10px 12px; }
-    .gs-bars { display: flex; align-items: flex-end; gap: 6px; height: 90px; border-bottom: 1px solid #E6E9F0; }
-    .gs-bar-col { flex: 1; height: 100%; display: flex; align-items: flex-end; }
-    .gs-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 0; }
-    .gs-bar-labels { gap: 6px; font-size: 11px; color: #8A93A5; }
-    .gs-bar-labels span { flex: 1; text-align: center; }
     .gs-pill { display: inline-flex; align-items: center; gap: 6px; background: #F4F5F8; border-radius: 999px; padding: 4px 6px 4px 12px; font-size: .85rem; }
     .gs-count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; }
     .gs-table th { font-weight: 600; color: var(--bs-secondary-color); background: transparent !important; }
@@ -85,36 +80,23 @@
     <div class="gs-card">
         <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-2">
             <h6 class="mb-0 fw-bold">Where the group fund is</h6>
-            <span class="small text-body-secondary">TZS {{ formatAmount($m['fund']) }}</span>
+            <span class="fw-bold">TZS {{ formatAmount($m['fund']) }}</span>
         </div>
         <div class="gs-split mb-2">
             <div style="flex: {{ max(0, $m['cash']) }}; background: #1D6B3A"></div>
             <div style="flex: {{ max(0, $m['outside']) }}; background: #C4512B"></div>
         </div>
-        <div class="d-flex flex-wrap gap-4 small mb-3">
+        <div class="d-flex flex-wrap gap-4 small">
             <span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#1D6B3A"></span><span class="text-body-secondary">Cash available</span><b>{{ formatAmount($m['cash']) }}</b><span class="text-body-secondary">{{ $m['cash_percent'] }}%</span></span>
             <span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#C4512B"></span><span class="text-body-secondary">With members (loans)</span><b>{{ formatAmount($m['outside']) }}</b><span class="text-body-secondary">{{ 100 - $m['cash_percent'] }}%</span></span>
-        </div>
-        <div class="row g-2 small border-top pt-2">
-            <div class="col-6 col-md"><div class="text-body-secondary">Monthly fees</div><b>+ {{ formatAmount($m['fees']) }}</b></div>
-            <div class="col-6 col-md"><div class="text-body-secondary">Fines collected</div><b>+ {{ formatAmount($m['fines']) }}</b></div>
-            <div class="col-6 col-md"><div class="text-body-secondary">Loan interest</div><b>+ {{ formatAmount($m['interest']) }}</b></div>
-            <div class="col-6 col-md"><div class="text-body-secondary">Loan penalties</div><b>+ {{ formatAmount($m['loan_penalties']) }}</b></div>
-            @if ($m['other_income'] > 0)
-                <div class="col-6 col-md"><div class="text-body-secondary">Other income</div><b>+ {{ formatAmount($m['other_income']) }}</b></div>
-            @endif
-            @if (abs($m['other']) >= 1)
-                <div class="col-6 col-md"><div class="text-body-secondary">Other / overpaid</div><b>{{ $m['other'] >= 0 ? '+' : '−' }} {{ formatAmount(abs($m['other'])) }}</b></div>
-            @endif
-            <div class="col-6 col-md"><div class="text-body-secondary">Expenses</div><b class="text-danger">&minus; {{ formatAmount($m['expenses']) }}</b></div>
-            <div class="col-6 col-md"><div class="text-body-secondary">= Group fund</div><b>{{ formatAmount($m['fund']) }}</b></div>
         </div>
     </div>
 </div>
 
+<div class="col-lg-6">
 {{-- Contributions --}}
-<div class="col-lg-6 mb-3">
-    <div class="gs-card h-100">
+<div class="mb-3">
+    <div class="gs-card">
         <div class="d-flex justify-content-between align-items-baseline mb-2">
             <h6 class="mb-0 fw-bold">Contributions &middot; {{ $year }}</h6>
             @can('View Contributions')<a href="{{ route('contributions.register') }}" class="small">Details &rarr;</a>@endcan
@@ -129,89 +111,15 @@
             <div class="col-4"><div class="gs-tile" style="background:#FBEDEA"><div class="fs-4 fw-bold" style="color:#A12A1C">{{ $c['in_arrears'] }}</div><div class="small text-body-secondary">In arrears</div></div></div>
             <div class="col-4"><div class="gs-tile" style="background:#F4F5F8"><div class="fs-6 fw-bold pt-1">{{ formatAmount($c['arrears_total']) }}</div><div class="small text-body-secondary">Arrears now</div></div></div>
         </div>
-        <div class="gs-label mb-1">Collected per month</div>
-        <div class="gs-bars">
-            @foreach ($c['months'] as $month)
-                <div class="gs-bar-col" title="{{ $month['label'] }}: {{ formatAmount($month['collected']) }} of {{ formatAmount($month['expected']) }}">
-                    <div class="gs-bar" style="height: {{ $month['height'] }}%; background: {{ $month['is_current'] ? '#8C95C8' : '#1A2358' }}"></div>
-                </div>
-            @endforeach
-        </div>
-        <div class="d-flex gs-bar-labels">
-            @foreach ($c['months'] as $month)<span>{{ substr($month['label'], 0, 1) }}</span>@endforeach
-        </div>
         @if ($c['current_label'])
-            <div class="small text-body-secondary mt-2">{{ $c['current_label'] }} so far: {{ formatAmount($c['current_collected']) }} of {{ formatAmount($c['current_expected']) }} (month not ended)</div>
+            <div class="small text-body-secondary">{{ $c['current_label'] }} so far: {{ formatAmount($c['current_collected']) }} of {{ formatAmount($c['current_expected']) }} (month not ended)</div>
         @endif
-    </div>
-</div>
-
-{{-- Loans --}}
-<div class="col-lg-6 mb-3">
-    <div class="gs-card h-100">
-        <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <h6 class="mb-0 fw-bold">Loans</h6>
-            @can('View Loans')<a href="{{ route('loans.index') }}" class="small">All loans &rarr;</a>@endcan
-        </div>
-        <div class="d-flex flex-wrap gap-2 mb-3">
-            @foreach ($l['counts'] as $label => $count)
-                <span class="gs-pill">{{ $label }} <span class="gs-count" style="background: {{ $count > 0 ? $countColors[$label] : '#E4E7EE' }}; color: {{ $count > 0 ? '#fff' : '#6B7488' }}">{{ $count }}</span></span>
-            @endforeach
-        </div>
-        <div class="small d-flex flex-column gap-1 border-top pt-2 mb-3">
-            <div class="d-flex justify-content-between"><span class="text-body-secondary">Released in {{ $year }}</span><b>{{ formatAmount($l['released_in_year']) }}</b></div>
-            <div class="d-flex justify-content-between"><span class="text-body-secondary">Repaid so far (all loans)</span><b>{{ formatAmount($l['repaid']) }}</b></div>
-            <div class="d-flex justify-content-between"><span class="text-body-secondary">Outstanding (total)</span><b>{{ formatAmount($l['outstanding']) }}</b></div>
-            <div class="d-flex justify-content-between ps-3"><span class="text-body-secondary">Principal</span><span>{{ formatAmount($l['principal']) }}</span></div>
-            <div class="d-flex justify-content-between ps-3"><span class="text-body-secondary">Interest due</span><span>{{ formatAmount($l['interest_due']) }}</span></div>
-            <div class="d-flex justify-content-between ps-3"><span class="text-body-secondary">Unpaid penalties</span><span>{{ formatAmount($l['penalties_unpaid']) }}</span></div>
-        </div>
-        @if ($l['overdue']->isNotEmpty())
-            <div class="gs-tile small mb-2" style="background:#FBEDEA">
-                <div class="fw-bold mb-1" style="color:#A12A1C">Overdue &middot; {{ formatAmount($l['overdue_total']) }}</div>
-                @foreach ($l['overdue'] as $loan)
-                    <div class="d-flex justify-content-between gap-2">
-                        @can('View Loans')<a href="{{ route('loans.show', $loan['id']) }}" class="text-body">{{ $loan['member'] }}</a>@else<span>{{ $loan['member'] }}</span>@endcan
-                        <span>{{ formatAmount($loan['outstanding']) }} @if ($loan['since']) &middot; since {{ $loan['since']->format('j M') }}@endif</span>
-                    </div>
-                @endforeach
-            </div>
-        @endif
-        <div class="small text-body-secondary">Next 30 days: {{ $l['soon_count'] }} {{ \Illuminate\Support\Str::plural('installment', $l['soon_count']) }} due &middot; {{ formatAmount($l['soon_total']) }}</div>
-    </div>
-</div>
-
-{{-- Loan profit --}}
-<div class="col-lg-4 mb-3">
-    <div class="gs-card h-100">
-        <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <h6 class="mb-0 fw-bold">Loan profit</h6>
-            <span class="small text-body-secondary">Interest + loan penalties</span>
-        </div>
-        <div class="d-flex justify-content-between small text-body-secondary mb-1">
-            <span>Earned <b class="text-body">{{ formatAmount($p['earned']) }}</b></span>
-            <span>Expected <b class="text-body">{{ formatAmount($p['expected']) }}</b></span>
-        </div>
-        <div class="gs-split mb-3" style="height: 14px; border-radius: 999px; gap: 0">
-            <div style="width: {{ $p['interest_pct'] }}%; background: #2A3A8C"></div>
-            <div style="width: {{ $p['penalties_pct'] }}%; background: #6B78C2"></div>
-            <div style="width: {{ $p['due_pct'] }}%; background: repeating-linear-gradient(45deg, #D7DBEA 0 6px, #EEF0F6 6px 12px)"></div>
-        </div>
-        <div class="small d-flex flex-column gap-1">
-            <div class="d-flex justify-content-between"><span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#2A3A8C"></span>Interest received</span><b>{{ formatAmount($p['interest']) }}</b></div>
-            <div class="d-flex justify-content-between"><span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#6B78C2"></span>Loan penalties received</span><b>{{ formatAmount($p['penalties']) }}</b></div>
-            <div class="d-flex justify-content-between"><span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#D7DBEA"></span>Interest still to come</span><b>{{ formatAmount($p['interest_due']) }}</b></div>
-        </div>
-        <div class="small d-flex justify-content-between border-top pt-2 mt-2">
-            <span class="text-body-secondary">Unpaid loan penalties (not counted)</span>
-            <span class="fw-semibold {{ $p['penalties_unpaid'] > 0 ? 'text-danger' : '' }}">{{ formatAmount($p['penalties_unpaid']) }}</span>
-        </div>
     </div>
 </div>
 
 {{-- Fines --}}
-<div class="col-lg-4 mb-3">
-    <div class="gs-card h-100">
+<div class="mb-3">
+    <div class="gs-card">
         <h6 class="mb-2 fw-bold">Fines &amp; penalties &middot; {{ $year }}</h6>
         @if ($f['rows']->isEmpty())
             <div class="small text-body-secondary">No fines or penalties charged in {{ $year }}.</div>
@@ -226,13 +134,70 @@
                 </tbody>
             </table>
         @endif
-        <div class="small text-body-secondary">Loan penalties are counted under Loan profit.</div>
+        <div class="small text-body-secondary">Loan penalties are counted in loan profit (Loans card).</div>
+    </div>
+</div>
+
+</div>
+<div class="col-lg-6">
+{{-- Loans --}}
+@php
+    $onTrack = max(0, $l['outstanding'] - $l['overdue_total']);
+    $overduePct = $l['outstanding'] > 0 ? (int) round($l['overdue_total'] / $l['outstanding'] * 100) : 0;
+    $waiting = ($l['counts']['Pending'] ?? 0) + ($l['counts']['Approved'] ?? 0);
+    $profitPct = $p['expected'] > 0 ? min(100, (int) round($p['earned'] / $p['expected'] * 100)) : 0;
+@endphp
+<div class="mb-3">
+    <div class="gs-card d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <h6 class="mb-0 fw-bold">Loans</h6>
+            @can('View Loans')<a href="{{ route('loans.index') }}" class="small">All loans &rarr;</a>@endcan
+        </div>
+        <div class="gs-label">Still to collect</div>
+        <div class="gs-big mt-0">{{ formatAmount($l['outstanding']) }}</div>
+        @if ($l['outstanding'] > 0)
+            <div class="gs-split mb-1" style="height: 10px; border-radius: 999px">
+                <div style="flex: {{ $l['overdue_total'] }}; background: #D32F2F"></div>
+                <div style="flex: {{ $onTrack }}; background: #2A3A8C"></div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between gap-1 small text-body-secondary mb-3">
+                <span><span class="gs-dot" style="background:#D32F2F"></span> Overdue <b class="text-body">{{ formatAmount($l['overdue_total']) }}</b> ({{ $overduePct }}%)</span>
+                <span><span class="gs-dot" style="background:#2A3A8C"></span> On track <b class="text-body">{{ formatAmount($onTrack) }}</b></span>
+            </div>
+        @endif
+        <div class="row g-2 mb-3">
+            <div class="col-4"><div class="gs-tile text-center" style="background:#EEF1FA"><div class="fs-5 fw-bold" style="color:#1F3A68">{{ $l['counts']['Active'] }}</div><div class="small text-body-secondary">Active</div></div></div>
+            <div class="col-4"><div class="gs-tile text-center" style="background:{{ $l['counts']['Overdue'] > 0 ? '#FBEDEA' : '#F4F5F8' }}"><div class="fs-5 fw-bold" style="color:{{ $l['counts']['Overdue'] > 0 ? '#A12A1C' : '#6B7488' }}">{{ $l['counts']['Overdue'] }}</div><div class="small text-body-secondary">Overdue</div></div></div>
+            <div class="col-4"><div class="gs-tile text-center" style="background:#F4F5F8"><div class="fs-5 fw-bold" style="color:{{ $waiting > 0 ? '#8A5A00' : '#6B7488' }}">{{ $waiting }}</div><div class="small text-body-secondary">Waiting</div></div></div>
+        </div>
+        <div class="gs-tile mb-3" style="background:#F4F5F8">
+            <div class="d-flex justify-content-between small"><span class="text-body-secondary">Profit earned</span><span><b>{{ formatAmount($p['earned']) }}</b> <span class="text-body-secondary">of {{ formatAmount($p['expected']) }}</span></span></div>
+            <div class="progress mt-1" style="height: 6px; background:#E2E5EC"><div class="progress-bar" style="width: {{ $profitPct }}%; background:#2A3A8C"></div></div>
+            <div class="small text-body-secondary mt-1">{{ $profitPct }}% &middot; interest + loan penalties</div>
+        </div>
+        @if ($l['overdue']->isNotEmpty())
+            <div class="gs-label mb-1">Needs follow-up</div>
+            <div class="small mb-2">
+                @foreach ($l['overdue']->take(3) as $loan)
+                    <div class="d-flex justify-content-between gap-2 py-1 border-bottom">
+                        @can('View Loans')<a href="{{ route('loans.show', $loan['id']) }}" class="text-body">{{ $loan['member'] }}</a>@else<span>{{ $loan['member'] }}</span>@endcan
+                        <span class="text-danger fw-semibold text-nowrap">{{ formatAmount($loan['outstanding']) }}</span>
+                    </div>
+                @endforeach
+                @if ($l['overdue']->count() > 3)
+                    <div class="pt-1">
+                        @can('View Loans')<a href="{{ route('loans.list', ['tab' => 'overdue']) }}" class="text-body-secondary">+ {{ $l['overdue']->count() - 3 }} more overdue</a>@else<span class="text-body-secondary">+ {{ $l['overdue']->count() - 3 }} more overdue</span>@endcan
+                    </div>
+                @endif
+            </div>
+        @endif
+        <div class="small text-body-secondary mt-auto"><i class="bi bi-calendar-event"></i> Next 30 days: {{ $l['soon_count'] }} {{ \Illuminate\Support\Str::plural('installment', $l['soon_count']) }} &middot; {{ formatAmount($l['soon_total']) }}</div>
     </div>
 </div>
 
 {{-- Expenses --}}
-<div class="col-lg-4 mb-3">
-    <div class="gs-card h-100">
+<div class="mb-3">
+    <div class="gs-card">
         <div class="d-flex justify-content-between align-items-baseline mb-2">
             <h6 class="mb-0 fw-bold">Expenses &middot; {{ $year }}</h6>
             <span class="fs-5 fw-bold">{{ formatAmount($e['total']) }}</span>
@@ -255,7 +220,7 @@
         @endif
     </div>
 </div>
-
+</div>
 
 @endsection
 

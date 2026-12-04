@@ -30,11 +30,57 @@ class LoanController extends Controller
         'rejected_cancelled' => 'Rejected / Cancelled',
     ];
 
+    /** Loans overview: headline figures, where the money is, status and what is due soon. */
     public function index(Request $request): View
     {
-        $tab = $request->query('tab', 'pending_approval');
-        $tab = array_key_exists($tab, self::TABS) ? $tab : 'pending_approval';
+        [$loans, $grouped, $memberId, $loanTypeId] = $this->loadLoans($request);
 
+        $overviewYear = $request->query('year', 'all');
+        $overviewYear = $overviewYear === 'all' ? null : (int) $overviewYear;
+        $overviewService = app(\App\Services\LoanOverviewService::class);
+
+        return view('loans.index', [
+            'counts' => array_map(fn ($c) => $c->count(), $grouped),
+            'overview' => $overviewService->build($loans, $overviewYear),
+            'overviewYear' => $overviewYear,
+            'overviewYears' => $loans->pluck('disbursed_on')->filter()->map(fn ($d) => $d->year)->unique()->sortDesc()->values(),
+            'memberId' => $memberId,
+            'loanTypeId' => $loanTypeId,
+        ]);
+    }
+
+    /** Loan list: one tab per status, with member and loan type filters. */
+    public function list(Request $request): View
+    {
+        [$loans, $grouped, $memberId, $loanTypeId] = $this->loadLoans($request);
+        $counts = array_map(fn ($c) => $c->count(), $grouped);
+
+        // Default tab: whatever needs attention first.
+        $default = collect(['pending_approval', 'pending_guarantors', 'approved', 'overdue', 'active'])
+            ->first(fn ($key) => $counts[$key] > 0) ?? 'active';
+        $tab = $request->query('tab', $default);
+        $tab = array_key_exists($tab, self::TABS) ? $tab : $default;
+
+        return view('loans.list', [
+            'tabs' => self::TABS,
+            'tab' => $tab,
+            'rows' => $grouped[$tab],
+            'counts' => $counts,
+            'overviewService' => app(\App\Services\LoanOverviewService::class),
+            'members' => Member::orderBy('name')->get(),
+            'loanTypes' => LoanType::orderBy('name')->get(),
+            'memberId' => $memberId,
+            'loanTypeId' => $loanTypeId,
+        ]);
+    }
+
+    /**
+     * Loans (filtered by member / loan type) and the same loans grouped by status tab.
+     *
+     * @return array{0: \Illuminate\Support\Collection, 1: array<string, \Illuminate\Support\Collection>, 2: mixed, 3: mixed}
+     */
+    private function loadLoans(Request $request): array
+    {
         $memberId = $request->query('member_id');
         $loanTypeId = $request->query('loan_type_id');
 
@@ -54,34 +100,7 @@ class LoanController extends Controller
             $grouped[$this->tabFor($loan, $today)]->push($loan);
         }
 
-        $rows = $grouped[$tab];
-
-        // Overview at the top of the page (respects the member / loan type filters and the year).
-        $overviewYear = $request->query('year', 'all');
-        $overviewYear = $overviewYear === 'all' ? null : (int) $overviewYear;
-        $overviewService = app(\App\Services\LoanOverviewService::class);
-        $overview = $overviewService->build($loans, $overviewYear);
-        $overviewYears = $loans->pluck('disbursed_on')->filter()->map(fn ($d) => $d->year)->unique()->sortDesc()->values();
-
-        $counts = array_map(fn ($c) => $c->count(), $grouped);
-
-        $members = Member::orderBy('name')->get();
-        $loanTypes = LoanType::orderBy('name')->get();
-
-        return view('loans.index', [
-            'tabs' => self::TABS,
-            'tab' => $tab,
-            'rows' => $rows,
-            'counts' => $counts,
-            'overview' => $overview,
-            'overviewService' => $overviewService,
-            'overviewYear' => $overviewYear,
-            'overviewYears' => $overviewYears,
-            'members' => $members,
-            'loanTypes' => $loanTypes,
-            'memberId' => $memberId,
-            'loanTypeId' => $loanTypeId,
-        ]);
+        return [$loans, $grouped, $memberId, $loanTypeId];
     }
 
     public function create(): View

@@ -188,6 +188,30 @@ body,
     color: var(--abg-text);
 }
 
+/* Outline buttons follow the theme too (Bootstrap's default is blue) */
+.btn-outline-primary {
+    --bs-btn-color: var(--abg-gold-dark-text);
+    --bs-btn-border-color: var(--abg-gold);
+    --bs-btn-hover-color: #FFFFFF;
+    --bs-btn-hover-bg: var(--abg-gold);
+    --bs-btn-hover-border-color: var(--abg-gold);
+    --bs-btn-active-color: #FFFFFF;
+    --bs-btn-active-bg: var(--abg-gold-hover);
+    --bs-btn-active-border-color: var(--abg-gold-hover);
+    font-weight: 600;
+}
+
+.btn-info {
+    --bs-btn-color: var(--abg-text);
+    --bs-btn-bg: #FFFFFF;
+    --bs-btn-border-color: var(--abg-input-border);
+    --bs-btn-hover-color: var(--abg-text);
+    --bs-btn-hover-bg: var(--abg-bg);
+    --bs-btn-hover-border-color: var(--abg-input-border);
+    --bs-btn-active-color: var(--abg-text);
+    --bs-btn-active-bg: var(--abg-bg);
+}
+
 /* ---- Links ---- */
 .app-content a:not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link) {
     color: var(--abg-gold-dark-text);

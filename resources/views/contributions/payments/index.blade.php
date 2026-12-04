@@ -60,6 +60,18 @@
                 </div>
             </form>
 
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 small">
+                @if ($filtered)
+                    <span class="text-body-secondary">{{ $payments->count() }} {{ Str::plural('payment', $payments->count()) }} · total <b class="text-body">TZS {{ formatAmount($payments->sum('amount')) }}</b></span>
+                    <a href="{{ route('contributions.payments.index') }}">Back to latest {{ $latestLimit }}</a>
+                @else
+                    <span class="text-body-secondary">Showing the latest {{ $payments->count() }} of {{ $totalPayments }} payments. Use the filters to find older ones.</span>
+                    @if ($totalPayments > $payments->count())
+                        <a href="{{ route('contributions.payments.index', ['all' => 1]) }}">Show all {{ $totalPayments }}</a>
+                    @endif
+                @endif
+            </div>
+
             <div class="table-responsive">
                 <table id="fixed-header" class="display table nowrap table-striped table-hover" style="width:100%" data-order='[[0, "desc"]]'>
                     <thead>

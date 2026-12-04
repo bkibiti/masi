@@ -15,11 +15,17 @@
     .ms-note { background: #FBF5EC; border: 1px solid #F1DCC6; border-radius: 10px; padding: 12px 14px; font-size: .875rem; line-height: 1.5; }
     .ms-tiles { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; }
     .ms-tile { border-radius: 6px; padding: 8px 0; text-align: center; font-size: .8rem; }
+    .ms-tile-month { display: block; font-size: .68rem; font-weight: 600; opacity: .8; text-transform: uppercase; letter-spacing: .04em; }
+    .ms-tile-amt { display: block; font-weight: 700; font-size: .85rem; font-variant-numeric: tabular-nums; }
     @media (max-width: 575.98px) { .ms-tiles { grid-template-columns: repeat(6, 1fr); } }
     .ms-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #E6E9F0; font-size: .875rem; }
     .ms-row:last-child { border-bottom: 0; }
     .ms-dark { background: #0E1430; color: #fff; border: 0; }
     .ms-dark .ms-label, .ms-dark .ms-muted { color: #C3C9DE; }
+    @media (max-width: 991.98px) {
+        .ms-tabs-card .nav-tabs .nav-item { flex: 1 1 0; }
+        .ms-tabs-card .nav-tabs .nav-link { width: 100%; padding-left: .25rem; padding-right: .25rem; font-size: .9rem; text-align: center; }
+    }
 </style>
 @endsection
 
@@ -36,33 +42,16 @@
 @php
     $tzs = fn ($v) => formatAmount($v);
     $loan = $summary['loan'];
-    $initials = collect(preg_split('/\s+/', trim($member->name)))->filter()->map(fn ($w) => mb_substr($w, 0, 1))->take(2)->implode('');
 @endphp
 
-<div class="col-12 d-flex justify-content-end mb-3">
-    <a href="{{ route('account.statement.pdf', ['year' => $year]) }}" class="btn btn-outline-secondary btn-sm">
-        <i class="bi bi-download"></i> Download PDF
-    </a>
-</div>
-
-{{-- Profile + status --}}
+{{-- Status (the member is viewing their own statement, so no name or contact details) --}}
 <div class="col-12 mb-3">
     <div class="ms-card d-flex flex-wrap align-items-center gap-3">
-        <div class="ms-avatar">{{ mb_strtoupper($initials) }}</div>
-        <div class="flex-grow-1" style="min-width: 240px">
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-                <span class="fs-5 fw-bold">{{ $member->name }}</span>
-                <span class="ms-pill ms-pill-{{ $status['tone'] }}">● {{ $status['label'] }}</span>
-            </div>
-            <div class="d-flex flex-wrap gap-3 small text-body-secondary">
-                @if ($member->phone)<span><i class="bi bi-telephone"></i> {{ $member->phone }}</span>@endif
-                @if ($member->email)<span><i class="bi bi-envelope"></i> {{ $member->email }}</span>@endif
-                @if ($member->created_at)<span>Member since {{ $member->created_at->format('M Y') }}</span>@endif
-            </div>
-        </div>
-        <div class="ms-note flex-grow-1" style="min-width: 280px; max-width: 640px">
-            <b>Your status:</b> {!! $status['message'] !!}
-        </div>
+        <span class="ms-pill ms-pill-{{ $status['tone'] }}">● {{ $status['label'] }}</span>
+        <div class="flex-grow-1" style="min-width: 220px">{!! ucfirst($status['message']) !!}</div>
+        <a href="{{ route('account.statement.pdf', ['year' => $year]) }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-download"></i> Download PDF
+        </a>
     </div>
 </div>
 
@@ -181,7 +170,21 @@
         </div>
         <div class="ms-tiles">
             @foreach ($statement['months'] as $row)
-                <div class="ms-tile" style="{{ $tileStyle($row['status']) }}" title="{{ $row['label'] }}: {{ $row['status'] }}">{{ \Illuminate\Support\Str::limit($row['label'], 3, '') }}</div>
+                @php
+                    $paidAmt = (float) $row['paid'];
+                    $shortAmt = $paidAmt >= 1000000 ? rtrim(rtrim(number_format($paidAmt / 1000000, 2), '0'), '.').'M' : ($paidAmt >= 1000 ? rtrim(rtrim(number_format($paidAmt / 1000, 1), '0'), '.').'k' : ($paidAmt > 0 ? (string) round($paidAmt) : ''));
+                    $isDue = $row['expected'] > 0 && ! str_starts_with($row['status'], 'Not yet due');
+                @endphp
+                <div class="ms-tile" style="{{ $tileStyle($row['status']) }}" title="{{ $row['label'] }}: {{ $row['status'] }} · paid {{ formatAmount($paidAmt) }}@if ($row['expected'] > 0) of {{ formatAmount($row['expected']) }}@endif">
+                    <span class="ms-tile-month">{{ \Illuminate\Support\Str::limit($row['label'], 3, '') }}</span>
+                    <span class="ms-tile-amt">
+                        @if ($paidAmt > 0)
+                            <span class="d-none d-xl-inline">{{ formatAmount($paidAmt) }}</span><span class="d-xl-none">{{ $shortAmt }}</span>
+                        @else
+                            {{ $isDue ? '0' : '—' }}
+                        @endif
+                    </span>
+                </div>
             @endforeach
         </div>
     </div>
@@ -209,9 +212,9 @@
             <a href="{{ route('account.guarantees.index') }}" class="small">Guarantee requests &rarr;</a>
         </div>
         @forelse ($guarantees as $g)
-            <div class="ms-row">
-                <span>{{ $g['borrower'] }} · {{ $g['loan'] }}</span>
-                <span class="text-nowrap"><b>{{ $tzs($g['amount']) }}</b> <span class="ms-pill ms-pill-{{ $g['tone'] }} ms-1">{{ $g['label'] }}</span></span>
+            <div class="ms-row flex-wrap">
+                <span class="flex-grow-1" style="min-width: 180px"><b>{{ $g['borrower'] }}</b><br><span class="small text-body-secondary">{{ $g['loan'] }}</span></span>
+                <span class="text-nowrap text-end ms-auto"><b>{{ $tzs($g['amount']) }}</b><br><span class="ms-pill ms-pill-{{ $g['tone'] }}">{{ $g['label'] }}</span></span>
             </div>
         @empty
             <div class="small text-body-secondary">You are not guaranteeing any loans.</div>
@@ -221,58 +224,96 @@
 </div>
 
 {{-- Tabs --}}
+@php
+    $feeChargeRecords = collect($feeChargeRecords);
+    $loanPill = fn ($status) => match ($status) {
+        'disbursed' => ['Active', 'm-pill-primary'],
+        'completed' => ['Completed', 'm-pill-success'],
+        'rejected', 'cancelled' => [ucfirst($status), 'm-pill-muted'],
+        'approved' => ['Approved', 'm-pill-info'],
+        default => [ucfirst(str_replace('_', ' ', $status)), 'm-pill-warning'],
+    };
+@endphp
 <div class="col-lg-12">
-    <div class="card mb-3">
+    <div class="card mb-3 ms-tabs-card">
         <div class="card-header">
             <ul class="nav nav-tabs card-header-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-statement" type="button" role="tab">Statement</button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-payments" type="button" role="tab">Payment history</button>
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-payments" type="button" role="tab"><span class="d-none d-lg-inline">Payment history</span><span class="d-lg-none">Payments</span> <span class="tab-count tab-count-zero d-none d-lg-inline-flex">{{ $payments->count() }}</span></button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-fines" type="button" role="tab">Penalties &amp; fines</button>
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-fines" type="button" role="tab"><span class="d-none d-lg-inline">Penalties &amp; fines</span><span class="d-lg-none">Fines</span> <span class="tab-count tab-count-zero d-none d-lg-inline-flex">{{ $feeChargeRecords->count() }}</span></button>
                 </li>
                 <li class="nav-item" role="presentation">
-                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-loans" type="button" role="tab">My loans</button>
+                    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-loans" type="button" role="tab"><span class="d-none d-lg-inline">My loans</span><span class="d-lg-none">Loans</span> <span class="tab-count tab-count-zero d-none d-lg-inline-flex">{{ $loans->count() }}</span></button>
                 </li>
             </ul>
         </div>
         <div class="card-body p-0">
             <div class="tab-content">
-                <div class="tab-pane fade show active p-3" id="tab-statement" role="tabpanel">
-                    <form method="GET" class="row g-2 mb-3">
-                        <div class="col-auto">
-                            <select name="year" class="form-select" onchange="this.form.submit()">
-                                @foreach ($years as $y)
-                                    <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
-                                @endforeach
-                            </select>
-                        </div>
+                {{-- Statement --}}
+                <div class="tab-pane fade show active" id="tab-statement" role="tabpanel">
+                    <form method="GET" class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+                        <span class="small text-body-secondary">Monthly fees for</span>
+                        <select name="year" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()" aria-label="Year">
+                            @foreach ($years as $y)
+                                <option value="{{ $y }}" @selected($y === $year)>{{ $y }}</option>
+                            @endforeach
+                        </select>
                     </form>
-                    @include('contributions._statement_table', ['statement' => $statement])
+                    @include('contributions._statement_table', ['statement' => $statement + ['year' => $year]])
                 </div>
-                <div class="tab-pane fade p-0" id="tab-payments" role="tabpanel">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0">
+
+                {{-- Payment history: latest 10 by default; filter by year or show all --}}
+                @php
+                    $ph = request('ph', 'latest');
+                    $phYears = $payments->map(fn ($p) => (int) $p->paid_on->format('Y'))->unique()->sortDesc()->values();
+                    $shownPayments = match (true) {
+                        $ph === 'all' => $payments,
+                        ctype_digit((string) $ph) => $payments->filter(fn ($p) => $p->paid_on->format('Y') === (string) $ph)->values(),
+                        default => $payments->take(10),
+                    };
+                @endphp
+                <div class="tab-pane fade" id="tab-payments" role="tabpanel">
+                    <form method="GET" class="d-flex align-items-center justify-content-between gap-2 px-3 py-2 border-bottom">
+                        @if (request('year'))<input type="hidden" name="year" value="{{ request('year') }}">@endif
+                        <span class="small text-body-secondary">
+                            @if ($ph === 'latest' || ! in_array($ph, array_merge(['all'], $phYears->map(fn ($y) => (string) $y)->all()), true))
+                                Latest {{ $shownPayments->count() }} of {{ $payments->count() }}
+                            @else
+                                {{ $shownPayments->count() }} {{ Str::plural('payment', $shownPayments->count()) }}
+                            @endif
+                        </span>
+                        <select name="ph" class="form-select form-select-sm" style="width:auto" onchange="this.form.submit()" aria-label="Show payments">
+                            <option value="latest" @selected($ph === 'latest')>Latest 10</option>
+                            @foreach ($phYears as $y)
+                                <option value="{{ $y }}" @selected((string) $ph === (string) $y)>{{ $y }}</option>
+                            @endforeach
+                            <option value="all" @selected($ph === 'all')>All payments</option>
+                        </select>
+                    </form>
+                    <div class="table-responsive d-none d-lg-block">
+                        <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
                                     <th>Paid on</th>
-                                    <th class="text-end">Amount</th>
                                     <th>Type</th>
                                     <th>Method</th>
                                     <th>Reference</th>
+                                    <th class="text-end">Amount</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @forelse ($payments as $payment)
+                                @forelse ($shownPayments as $payment)
                                     <tr>
                                         <td>{{ $payment->paid_on->format('j M Y') }}</td>
-                                        <td class="text-end">{{ formatAmount($payment->amount) }}</td>
                                         <td>{{ $payment->paymentType?->name ?? '—' }}</td>
                                         <td>{{ $payment->paymentMethod?->name ?? '—' }}</td>
-                                        <td>{{ $payment->reference ?: '—' }}</td>
+                                        <td class="text-body-secondary">{{ $payment->reference ?: '—' }}</td>
+                                        <td class="text-end fw-semibold">{{ formatAmount($payment->amount) }}</td>
                                     </tr>
                                 @empty
                                     <tr><td colspan="5" class="text-muted p-3">No payments recorded yet.</td></tr>
@@ -280,10 +321,29 @@
                             </tbody>
                         </table>
                     </div>
+                    <ul class="m-list d-lg-none">
+                        @forelse ($shownPayments as $payment)
+                            <li class="m-item">
+                                <div class="m-item-main">
+                                    <div class="m-item-title">{{ $payment->paymentType?->name ?? 'Payment' }}</div>
+                                    <div class="m-item-sub">{{ $payment->paid_on->format('j M Y') }}@if ($payment->paymentMethod) · {{ $payment->paymentMethod->name }}@endif</div>
+                                    @if ($payment->reference)<div class="m-item-sub text-truncate">{{ $payment->reference }}</div>@endif
+                                </div>
+                                <div class="m-item-side"><div class="m-item-amount">{{ formatAmount($payment->amount) }}</div></div>
+                            </li>
+                        @empty
+                            <li class="m-empty">No payments recorded yet.</li>
+                        @endforelse
+                    </ul>
+                    @if ($shownPayments->isNotEmpty())
+                        <div class="m-total"><span>Total {{ $ph === 'latest' ? 'of these' : 'paid' }}</span><span>{{ formatAmount($shownPayments->sum('amount')) }}</span></div>
+                    @endif
                 </div>
-                <div class="tab-pane fade p-0" id="tab-fines" role="tabpanel">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0">
+
+                {{-- Penalties & fines --}}
+                <div class="tab-pane fade" id="tab-fines" role="tabpanel">
+                    <div class="table-responsive d-none d-lg-block">
+                        <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
                                     <th>Date</th>
@@ -299,21 +359,56 @@
                                     <tr>
                                         <td>{{ $charge->date->format('j M Y') }}</td>
                                         <td>{{ $charge->type_label }}</td>
-                                        <td>{{ $charge->reason ?: '—' }}</td>
+                                        <td class="text-body-secondary">{{ $charge->reason ?: '—' }}</td>
                                         <td class="text-end">{{ formatAmount($charge->amount) }}</td>
                                         <td class="text-end">{{ formatAmount($charge->amount_paid) }}</td>
-                                        <td class="text-end {{ $charge->balance > 0 ? 'text-danger fw-semibold' : '' }}">{{ formatAmount($charge->balance) }}</td>
+                                        <td class="text-end">
+                                            @if ($charge->balance > 0)
+                                                <span class="text-danger fw-semibold">{{ formatAmount($charge->balance) }}</span>
+                                            @else
+                                                <span class="m-pill m-pill-success">Paid</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="6" class="text-muted p-3">No fines charged.</td></tr>
+                                    <tr><td colspan="6" class="text-muted p-3">No penalties or fines.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
+                    <ul class="m-list d-lg-none">
+                        @forelse ($feeChargeRecords as $charge)
+                            <li class="m-item">
+                                <div class="m-item-main">
+                                    <div class="m-item-title">{{ $charge->type_label }}</div>
+                                    <div class="m-item-sub">{{ $charge->date->format('j M Y') }}</div>
+                                    @if ($charge->reason)<div class="m-item-sub">{{ $charge->reason }}</div>@endif
+                                </div>
+                                <div class="m-item-side">
+                                    <div class="m-item-amount">{{ formatAmount($charge->amount) }}</div>
+                                    @if ($charge->balance > 0)
+                                        <div class="small text-danger fw-semibold">{{ formatAmount($charge->balance) }} unpaid</div>
+                                    @else
+                                        <span class="m-pill m-pill-success">Paid</span>
+                                    @endif
+                                </div>
+                            </li>
+                        @empty
+                            <li class="m-empty">No penalties or fines.</li>
+                        @endforelse
+                    </ul>
+                    @if ($feeChargeRecords->isNotEmpty())
+                        <div class="m-total">
+                            <span>Total charged</span>
+                            <span>{{ formatAmount($feeChargeRecords->sum('amount')) }}@if ($feeChargeRecords->sum('balance') > 0) <span class="text-danger">· {{ formatAmount($feeChargeRecords->sum('balance')) }} unpaid</span>@endif</span>
+                        </div>
+                    @endif
                 </div>
-                <div class="tab-pane fade p-0" id="tab-loans" role="tabpanel">
-                    <div class="table-responsive">
-                        <table class="table table-sm table-hover mb-0">
+
+                {{-- My loans --}}
+                <div class="tab-pane fade" id="tab-loans" role="tabpanel">
+                    <div class="table-responsive d-none d-lg-block">
+                        <table class="table table-hover align-middle mb-0">
                             <thead>
                                 <tr>
                                     <th>Loan type</th>
@@ -326,11 +421,12 @@
                             </thead>
                             <tbody>
                                 @forelse ($loans as $l)
+                                    @php [$lLabel, $lClass] = $loanPill($l->status); @endphp
                                     <tr>
-                                        <td>{{ $l->loanType?->name ?? '—' }}</td>
+                                        <td class="fw-semibold">{{ $l->loanType?->name ?? '—' }}</td>
                                         <td class="text-end">{{ formatAmount($l->effectiveAmount()) }}</td>
                                         <td>{{ $l->disbursed_on ? $l->disbursed_on->format('j M Y') : '—' }}</td>
-                                        <td>{{ ucfirst(str_replace('_', ' ', $l->status === 'disbursed' ? 'active' : $l->status)) }}</td>
+                                        <td><span class="m-pill {{ $lClass }}">{{ $lLabel }}</span></td>
                                         <td class="text-end">{{ in_array($l->status, ['disbursed', 'completed'], true) ? formatAmount($l->outstandingBalance()) : '—' }}</td>
                                         <td class="text-end"><a href="{{ route('account.loans.show', $l) }}" class="btn btn-outline-secondary btn-sm">View</a></td>
                                     </tr>
@@ -340,6 +436,33 @@
                             </tbody>
                         </table>
                     </div>
+                    <ul class="m-list d-lg-none">
+                        @forelse ($loans as $l)
+                            @php [$lLabel, $lClass] = $loanPill($l->status); $hasBalance = in_array($l->status, ['disbursed', 'completed'], true); @endphp
+                            <li>
+                                <a href="{{ route('account.loans.show', $l) }}" class="m-item">
+                                    <div class="m-item-main">
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span class="m-item-title">{{ $l->loanType?->name ?? 'Loan' }}</span>
+                                            <span class="m-pill {{ $lClass }}">{{ $lLabel }}</span>
+                                        </div>
+                                        <div class="m-item-sub">{{ formatAmount($l->effectiveAmount()) }}@if ($l->disbursed_on) · released {{ $l->disbursed_on->format('j M Y') }}@endif</div>
+                                    </div>
+                                    <div class="m-item-side d-flex align-items-center gap-2">
+                                        @if ($hasBalance && $l->outstandingBalance() > 0)
+                                            <div>
+                                                <div class="m-item-amount {{ $l->outstandingBalance() > 0 ? '' : 'text-success' }}">{{ formatAmount($l->outstandingBalance()) }}</div>
+                                                <div class="m-item-sub">left</div>
+                                            </div>
+                                        @endif
+                                        <i class="bi bi-chevron-right text-body-secondary"></i>
+                                    </div>
+                                </a>
+                            </li>
+                        @empty
+                            <li class="m-empty">No loans yet. <a href="{{ route('account.loans.create') }}">Apply for a loan</a></li>
+                        @endforelse
+                    </ul>
                 </div>
             </div>
         </div>
@@ -349,4 +472,12 @@
 
 @push("page_scripts")
     @include('partials.notification')
+    @if (request()->has('ph'))
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var btn = document.querySelector('[data-bs-target="#tab-payments"]');
+                if (btn) { btn.click(); btn.closest('.card').scrollIntoView(); }
+            });
+        </script>
+    @endif
 @endpush

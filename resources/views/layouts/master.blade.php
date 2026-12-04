@@ -3,12 +3,13 @@
     $logoUrl = groupLogoUrl();
 @endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-bs-theme="light" data-lte-color-mode="off" style="color-scheme: light only">
 
 <head>
     <title>{{ $businessName }}</title>
 
     <meta charset="utf-8">
+    <meta name="color-scheme" content="light only">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}?v={{ filemtime(public_path('favicon.ico')) }}">
@@ -22,6 +23,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/abg-theme.css') }}?v={{ filemtime(public_path('css/abg-theme.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}">
 
     <link rel="stylesheet" href="{{ asset('assets/plugins/daterangepicker-master/css/daterangepicker.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/plugins/intl-tel-input/css/intlTelInput.css') }}">
@@ -196,6 +198,8 @@
             <strong>&copy; {{ date('Y') }} {{ $businessName }}.</strong>
         </footer>
     </div>
+
+    @include('layouts.tabbar')
 
     <script>
         // Tables with id="fixed-header" were initialised by the old theme's demo script.

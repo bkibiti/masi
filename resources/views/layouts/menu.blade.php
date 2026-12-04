@@ -59,6 +59,15 @@
 
 
 
+@can('Record Payments')
+    <li class="nav-item">
+        <a href="{{ route('collect.index') }}" class="nav-link {{ request()->routeIs('collect.*') ? 'active' : '' }}">
+            <i class="nav-icon bi bi-wallet2"></i>
+            <p>Collect</p>
+        </a>
+    </li>
+@endcan
+
 @canany(['View Contributions', 'Record Payments', 'Manage Payments'])
     <li class="nav-item {{ $contributionsActive ? 'menu-open' : '' }}">
         <a href="#" class="nav-link {{ $contributionsActive ? 'active' : '' }}">
@@ -85,11 +94,25 @@
 @endcanany
 
 @can('View Loans')
-    <li class="nav-item">
-        <a href="{{ route('loans.index') }}" class="nav-link {{ $loansActive ? 'active' : '' }}">
+    <li class="nav-item {{ $loansActive ? 'menu-open' : '' }}">
+        <a href="#" class="nav-link {{ $loansActive ? 'active' : '' }}">
             <i class="nav-icon bi bi-cash-coin"></i>
-            <p>Loans</p>
+            <p>Loans <i class="nav-arrow bi bi-chevron-right"></i></p>
         </a>
+        <ul class="nav nav-treeview">
+            <li class="nav-item">
+                <a href="{{ route('loans.index') }}" class="nav-link {{ request()->routeIs('loans.index') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-circle"></i>
+                    <p>Overview</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{{ route('loans.list') }}" class="nav-link {{ request()->routeIs('loans.list', 'loans.show', 'loans.create') ? 'active' : '' }}">
+                    <i class="nav-icon bi bi-circle"></i>
+                    <p>Loan list</p>
+                </a>
+            </li>
+        </ul>
     </li>
 @endcan
 
