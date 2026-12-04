@@ -54,13 +54,6 @@
                 <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#disburse-loan">Release funds</button>
             @endif
         @endcan
-        @can('Record Loan Repayments')
-            @if ($loan->status === 'disbursed')
-                <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#record-payment">
-                    <i class="bi bi-cash-coin"></i> Record repayment
-                </button>
-            @endif
-        @endcan
     </div>
 </div>
 
@@ -199,11 +192,6 @@
                 </form>
             </div>
         </div>
-    @endif
-@endcan
-@can('Record Loan Repayments')
-    @if ($loan->status === 'disbursed')
-        @include('contributions.payments._form', ['mode' => 'create', 'members' => [$loan->member]])
     @endif
 @endcan
 @endsection

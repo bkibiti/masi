@@ -1,5 +1,17 @@
 @extends("layouts.master")
 
+@section('page_css')
+<style>
+    .ll-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 12px; border-bottom: 1px solid #EEF0F4; }
+    .ll-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 58px; padding: 6px 2px; border-radius: 12px; background: #F4F5F8; border: 1.5px solid transparent; text-decoration: none; }
+    .ll-chip-n { font-size: 1.2rem; font-weight: 800; line-height: 1.1; color: var(--chip); }
+    .ll-chip-l { font-size: .72rem; font-weight: 600; color: #5B6477; white-space: nowrap; }
+    .ll-chip.is-empty .ll-chip-n { color: #A3AAB8; }
+    .ll-chip.active { background: #fff; border-color: var(--chip); box-shadow: 0 1px 4px rgba(14, 20, 48, .08); }
+    .ll-chip.active .ll-chip-l { color: #1A2358; }
+</style>
+@endsection
+
 @section('content-title')
     Loan list
 @endsection
@@ -20,7 +32,7 @@
 
 <div class="col-12">
     <div class="card">
-        <div class="card-header">
+        <div class="card-header d-none d-lg-block">
             <ul class="nav nav-tabs card-header-tabs" role="tablist">
                 @php
                     $tabColors = [
@@ -42,6 +54,33 @@
                     </li>
                 @endforeach
             </ul>
+        </div>
+        {{-- Phone: every status visible at once, no sideways scrolling --}}
+        @php
+            $shortLabels = [
+                'pending_guarantors' => 'Guarantors',
+                'pending_approval' => 'Approval',
+                'approved' => 'Approved',
+                'active' => 'Active',
+                'overdue' => 'Overdue',
+                'completed' => 'Completed',
+                'rejected_cancelled' => 'Rejected',
+            ];
+            $chipColors = [
+                'pending_guarantors' => '#E08A00', 'pending_approval' => '#E08A00', 'approved' => '#0B7BC1',
+                'active' => '#1F3A68', 'overdue' => '#D32F2F', 'completed' => '#2E7D32', 'rejected_cancelled' => '#6C757D',
+            ];
+        @endphp
+        <div class="ll-chips d-lg-none" role="tablist" aria-label="Loan status">
+            @foreach ($tabs as $key => $label)
+                <a href="{{ route('loans.list', array_filter(['tab' => $key, 'member_id' => $memberId, 'loan_type_id' => $loanTypeId])) }}"
+                   class="ll-chip {{ $tab === $key ? 'active' : '' }} {{ $counts[$key] === 0 ? 'is-empty' : '' }}"
+                   role="tab" aria-selected="{{ $tab === $key ? 'true' : 'false' }}" title="{{ $label }}"
+                   style="--chip: {{ $chipColors[$key] }}">
+                    <span class="ll-chip-n">{{ $counts[$key] }}</span>
+                    <span class="ll-chip-l">{{ $shortLabels[$key] }}</span>
+                </a>
+            @endforeach
         </div>
         <div class="card-body p-0">
             <form method="GET" class="row g-2 p-3 pb-2 m-0">
@@ -131,8 +170,12 @@
                                 </div>
                                 <div class="m-item-side">
                                     @if ($hasSchedule)
-                                        <div class="m-item-amount {{ $loan->outstandingBalance() > 0 ? '' : 'text-success' }}">{{ formatAmount($loan->outstandingBalance()) }}</div>
-                                        <div class="m-item-sub">{{ $loan->outstandingBalance() > 0 ? 'left' : 'fully paid' }}</div>
+                                        @if ($loan->outstandingBalance() > 0)
+                                            <div class="m-item-amount">{{ formatAmount($loan->outstandingBalance()) }}</div>
+                                            <div class="m-item-sub">left</div>
+                                        @else
+                                            <span class="m-pill m-pill-success">Fully paid</span>
+                                        @endif
                                     @else
                                         <div class="m-item-sub">Applied {{ $loan->applied_at?->format('j M') }}</div>
                                     @endif
@@ -144,7 +187,7 @@
                                     <span class="small text-body-secondary">{{ $pct }}% of {{ formatAmount($loan->totalPayable()) }}</span>
                                 </div>
                             @endif
-                            @if ($next['text'] && $next['text'] !== '—')
+                            @if ($next['text'] && ! in_array($next['text'], ['—', 'Paid off'], true))
                                 <div class="small mt-1 {{ $next['overdue'] ? 'text-danger fw-semibold' : 'text-body-secondary' }}">
                                     <i class="bi {{ $next['overdue'] ? 'bi-exclamation-circle' : 'bi-calendar-event' }}"></i> {{ $next['text'] }}
                                 </div>
