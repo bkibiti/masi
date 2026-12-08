@@ -2,43 +2,39 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\GroupStatusReport;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Contracts\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportController extends Controller
 {
-    public function index()
+    /** The list of reports. */
+    public function index(): View
     {
         return view('reports.index');
     }
 
-    public function getReport(Request $request)
+    /** MASI 2002 GROUP STATUS: one A4 page for members, today's position. Opens in the browser. */
+    public function groupStatusPreview(GroupStatusReport $report): Response
     {
-        $request->validate(['report' => 'required|in:3']);
-        $request->flash();
-
-        switch ($request->report) {
-            case 3:
-                $data = $this->totalMonthlyExpenses();
-
-                if ($request->action == 'print') {
-                    return PDF::loadView('reports.total_monthly_expenses_pdf', compact('data'))->stream();
-                }
-
-                return view('reports.total_monthly_expenses', compact('data'));
-        }
-
-        return back();
+        return $this->groupStatusPdf($report)->stream($this->groupStatusFileName());
     }
 
-    private function totalMonthlyExpenses()
+    /** Same report, downloaded as a PDF file. */
+    public function groupStatusDownload(GroupStatusReport $report): Response
     {
-        return DB::table('expenses')
-            ->select(DB::raw("DATE_FORMAT(created_at, '%b %Y') month,sum(amount) amount"))
-            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y%m')"), DB::raw("DATE_FORMAT(created_at, '%b %Y')"))
-            ->orderBy(DB::raw("DATE_FORMAT(created_at, '%Y%m')"), 'desc')
-            ->limit(12)
-            ->get();
+        return $this->groupStatusPdf($report)->download($this->groupStatusFileName());
+    }
+
+    private function groupStatusPdf(GroupStatusReport $report)
+    {
+        return PDF::loadView('reports.group_status_pdf', ['report' => $report->build()])->setPaper('a4', 'portrait')
+            ->setOption('isFontSubsettingEnabled', true);
+    }
+
+    private function groupStatusFileName(): string
+    {
+        return 'MASI-2002-Group-Status-' . now('Africa/Dar_es_Salaam')->format('Y-m-d') . '.pdf';
     }
 }

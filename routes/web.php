@@ -161,7 +161,8 @@ Route::middleware(['auth', EnsurePasswordIsNotExpired::class])->group(function (
 
     // Reports
     Route::get('reports/index', [ReportController::class, 'index'])->name('reports.index')->middleware('can:View Reports');
-    Route::get('reports/report', [ReportController::class, 'getReport'])->name('reports.getreport')->middleware('can:View Reports');
+    Route::get('reports/group-status/preview', [ReportController::class, 'groupStatusPreview'])->name('reports.group-status.preview')->middleware('can:View Reports');
+    Route::get('reports/group-status/download', [ReportController::class, 'groupStatusDownload'])->name('reports.group-status.download')->middleware('can:View Reports');
 
     /* expense routes */
     Route::get('expense-management/expenses', [ExpenseController::class, 'index'])->name('expense.index');
