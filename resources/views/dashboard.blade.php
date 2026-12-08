@@ -185,17 +185,12 @@
         @if ($l['overdue']->isNotEmpty())
             <div class="gs-label mb-1">Needs follow-up</div>
             <div class="small mb-2">
-                @foreach ($l['overdue']->take(3) as $loan)
+                @foreach ($l['overdue'] as $loan)
                     <div class="d-flex justify-content-between gap-2 py-1 border-bottom">
                         @can('View Loans')<a href="{{ route('loans.show', $loan['id']) }}" class="text-body">{{ $loan['member'] }}</a>@else<span>{{ $loan['member'] }}</span>@endcan
                         <span class="text-danger fw-semibold text-nowrap">{{ formatAmount($loan['outstanding']) }}</span>
                     </div>
                 @endforeach
-                @if ($l['overdue']->count() > 3)
-                    <div class="pt-1">
-                        @can('View Loans')<a href="{{ route('loans.list', ['tab' => 'overdue']) }}" class="text-body-secondary">+ {{ $l['overdue']->count() - 3 }} more overdue</a>@else<span class="text-body-secondary">+ {{ $l['overdue']->count() - 3 }} more overdue</span>@endcan
-                    </div>
-                @endif
             </div>
         @endif
         <div class="small text-body-secondary mt-auto"><i class="bi bi-calendar-event"></i> Next 30 days: {{ $l['soon_count'] }} {{ \Illuminate\Support\Str::plural('installment', $l['soon_count']) }} &middot; {{ formatAmount($l['soon_total']) }}</div>
