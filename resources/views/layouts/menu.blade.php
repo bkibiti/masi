@@ -116,7 +116,7 @@
     </li>
 @endcan
 
-@canany(['View Expense Management', 'View Expenses', 'Add Expenses', 'Edit Expenses'])
+@canany(['View Expenses', 'Add Expenses', 'Edit Expenses'])
     <li class="nav-item {{ $expensesActive ? 'menu-open' : '' }}">
         <a href="#" class="nav-link {{ $expensesActive ? 'active' : '' }}">
             <i class="nav-icon bi bi-wallet2"></i>
@@ -131,7 +131,7 @@
                     </a>
                 </li>
             @endcan
-            @canany(['View Expense Management', 'View Expenses', 'Edit Expenses'])
+            @canany(['View Expenses', 'Edit Expenses'])
                 <li class="nav-item">
                     <a href="{{ route('expense.index') }}" class="nav-link {{ request()->routeIs('expense.index', 'expense.search') ? 'active' : '' }}">
                         <i class="nav-icon bi bi-circle"></i>
@@ -161,7 +161,7 @@
     </li>
 @endcan
 
-@canany(['View User Management', 'View Users', 'Manage Users', 'View Roles', 'Manage Roles'])
+@canany(['View Users', 'Manage Users', 'View Roles', 'Manage Roles'])
     <li class="nav-item {{ $usersActive ? 'menu-open' : '' }}">
         <a href="#" class="nav-link {{ $usersActive ? 'active' : '' }}">
             <i class="nav-icon bi bi-person-gear"></i>
@@ -188,7 +188,7 @@
     </li>
 @endcanany
 
-@canany(['View Masters', 'View Expense Categories', 'Manage Expense Categories', 'View Reminders', 'View Contribution Settings', 'View Payment Methods', 'View Payment Types', 'View Loan Types', 'View Fine Types'])
+@canany(['View Members', 'View Expense Categories', 'View Reminders', 'View Contribution Settings', 'View Payment Methods', 'View Payment Types', 'View Loan Types', 'View Fine Types'])
     <li class="nav-item {{ $mastersActive ? 'menu-open' : '' }}">
         <a href="#" class="nav-link {{ $mastersActive ? 'active' : '' }}">
             <i class="nav-icon bi bi-list-ul"></i>

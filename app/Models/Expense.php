@@ -21,17 +21,17 @@ class Expense extends Model
     }
 
     /**
-     * Expenses the user may see: all of them with "View Advanced Dashboard", otherwise only the ones they recorded.
+     * Expenses the user may see: all of them with "View All Expenses", otherwise only the ones they recorded.
      */
     public function scopeVisibleTo($query, User $user)
     {
-        return $user->can('View Advanced Dashboard')
+        return $user->can('View All Expenses')
             ? $query
             : $query->where('updated_by', $user->id);
     }
 
     public function isVisibleTo(User $user): bool
     {
-        return $user->can('View Advanced Dashboard') || (int) $this->updated_by === (int) $user->id;
+        return $user->can('View All Expenses') || (int) $this->updated_by === (int) $user->id;
     }
 }

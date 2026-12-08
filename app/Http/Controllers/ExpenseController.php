@@ -16,7 +16,7 @@ class ExpenseController extends Controller
     /**
      * Expense history. With no filter it shows the latest 15 expenses (any date); with a date
      * range or category filter it shows every matching expense.
-     * Users without "View Advanced Dashboard" only see the expenses they recorded.
+     * Users without "View All Expenses" only see the expenses they recorded.
      */
     public function index(Request $request)
     {
@@ -231,7 +231,7 @@ class ExpenseController extends Controller
     }
 
     /**
-     * Stop a user without "View Advanced Dashboard" from working on an expense someone else recorded.
+     * Stop a user without "View All Expenses" from working on an expense someone else recorded.
      */
     private function authorizeExpense(Expense $expense): void
     {

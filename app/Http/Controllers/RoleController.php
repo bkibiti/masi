@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\PermissionGroups;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Permission;
@@ -19,9 +20,11 @@ class RoleController extends Controller
 
     public function create()
     {
-        $permissions = Permission::get();
-
-        return view('roles.create', compact('permissions'));
+        return view('roles.create', [
+            'groups' => PermissionGroups::arrange(Permission::get()),
+            // After a failed save, keep what was ticked.
+            'selected' => array_map('intval', (array) old('permissions', [])),
+        ]);
     }
 
     public function store(Request $request)
@@ -54,9 +57,13 @@ class RoleController extends Controller
         // Cast to int: pluck('id') can come back as strings depending on the DB driver's
         // PDO attributes, which broke the view's in_array() ticking check on some servers.
         $rolePermissions = $role->permissions()->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $permissionsAll = Permission::get();
 
-        return view('roles.edit', compact('role', 'permissionsAll', 'rolePermissions'));
+        return view('roles.edit', [
+            'role' => $role,
+            'groups' => PermissionGroups::arrange(Permission::get()),
+            // After a failed save (e.g. duplicate name), keep the admin's ticks; else the role's own.
+            'selected' => old('permissions') !== null ? array_map('intval', (array) old('permissions')) : $rolePermissions,
+        ]);
     }
 
     public function update(Request $request)

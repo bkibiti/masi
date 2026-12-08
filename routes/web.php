@@ -148,9 +148,8 @@ Route::middleware(['auth', EnsurePasswordIsNotExpired::class])->group(function (
     Route::delete('contributions/payments/{payment}', [PaymentController::class, 'destroy'])->name('contributions.payments.destroy')->middleware('can:Manage Payments');
 
     // Expense Categories routes
-    Route::resource('masters/expense-categories', ExpenseCategoryController::class)->only([
-        'index', 'store', 'update', 'destroy',
-    ])->middleware('can:View Expense Categories');
+    Route::resource('masters/expense-categories', ExpenseCategoryController::class)->only(['index'])->middleware('can:View Expense Categories');
+    Route::resource('masters/expense-categories', ExpenseCategoryController::class)->only(['store', 'update', 'destroy'])->middleware('can:Manage Expense Categories');
 
     // reminder routes
     Route::resource('reminders', ReminderController::class)->middleware('can:View Reminders');
@@ -165,11 +164,11 @@ Route::middleware(['auth', EnsurePasswordIsNotExpired::class])->group(function (
     Route::get('reports/group-status/download', [ReportController::class, 'groupStatusDownload'])->name('reports.group-status.download')->middleware('can:View Reports');
 
     /* expense routes */
-    Route::get('expense-management/expenses', [ExpenseController::class, 'index'])->name('expense.index');
-    Route::get('expense-management/record', [ExpenseController::class, 'create'])->name('expense.create');
-    Route::post('expense-management/expenses', [ExpenseController::class, 'store'])->name('expense.store');
-    Route::post('expense-management/expense-update', [ExpenseController::class, 'update'])->name('expense.update');
-    Route::get('expense-management/expense-search', [ExpenseController::class, 'search'])->name('expense.search');
+    Route::get('expense-management/expenses', [ExpenseController::class, 'index'])->name('expense.index')->middleware('can:View Expenses');
+    Route::get('expense-management/record', [ExpenseController::class, 'create'])->name('expense.create')->middleware('can:Add Expenses');
+    Route::post('expense-management/expenses', [ExpenseController::class, 'store'])->name('expense.store')->middleware('can:Add Expenses');
+    Route::post('expense-management/expense-update', [ExpenseController::class, 'update'])->name('expense.update')->middleware('can:Edit Expenses');
+    Route::get('expense-management/expense-search', [ExpenseController::class, 'search'])->name('expense.search')->middleware('can:View Expenses');
 
     /* other income (group income not belonging to a member) */
     Route::get('other-income', [OtherIncomeController::class, 'index'])->name('other-income.index')->middleware('can:View Other Income');

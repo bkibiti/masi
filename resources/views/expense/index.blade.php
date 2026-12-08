@@ -103,7 +103,7 @@ Expense
                                 <th>Expense Category</th>
                                 <th>Description</th>
                                 <th>Amount</th>
-                                @can('View Advanced Dashboard')
+                                @can('View All Expenses')
                                 <th>Added By</th>
                                 @endcan
                                 @can('Edit Expenses')
@@ -120,7 +120,7 @@ Expense
                             <td>{{$x->category->name}}</td>
                             <td>{{ $x->expense_description }}</td>
                             <td>{{number_format($x->amount,2)}}</td>
-                            @can('View Advanced Dashboard')
+                            @can('View All Expenses')
                             <td>{{ $x->user->name ?? '—' }}</td>
                             @endcan
                                 @can('Edit Expenses')
