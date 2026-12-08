@@ -75,24 +75,6 @@
     </div>
 </div>
 
-{{-- Where the fund is --}}
-<div class="col-12 mb-3">
-    <div class="gs-card">
-        <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-2">
-            <h6 class="mb-0 fw-bold">Where the group fund is</h6>
-            <span class="fw-bold">TZS {{ formatAmount($m['fund']) }}</span>
-        </div>
-        <div class="gs-split mb-2">
-            <div style="flex: {{ max(0, $m['cash']) }}; background: #1D6B3A"></div>
-            <div style="flex: {{ max(0, $m['outside']) }}; background: #C4512B"></div>
-        </div>
-        <div class="d-flex flex-wrap gap-4 small">
-            <span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#1D6B3A"></span><span class="text-body-secondary">Cash available</span><b>{{ formatAmount($m['cash']) }}</b><span class="text-body-secondary">{{ $m['cash_percent'] }}%</span></span>
-            <span class="d-flex align-items-center gap-2"><span class="gs-dot" style="background:#C4512B"></span><span class="text-body-secondary">With members (loans)</span><b>{{ formatAmount($m['outside']) }}</b><span class="text-body-secondary">{{ 100 - $m['cash_percent'] }}%</span></span>
-        </div>
-    </div>
-</div>
-
 <div class="col-lg-6">
 {{-- Contributions --}}
 <div class="mb-3">
@@ -138,8 +120,33 @@
     </div>
 </div>
 
+{{-- Expenses --}}
+<div class="mb-3">
+    <div class="gs-card">
+        <div class="d-flex justify-content-between align-items-baseline mb-2">
+            <h6 class="mb-0 fw-bold">Expenses &middot; {{ $year }}</h6>
+            <span class="fs-5 fw-bold">{{ formatAmount($e['total']) }}</span>
+        </div>
+        @forelse ($e['categories'] as $cat)
+            <div class="small mb-2">
+                <div class="d-flex justify-content-between"><span>{{ $cat['name'] }}</span><b>{{ formatAmount($cat['total']) }}</b></div>
+                <div class="progress" style="height: 7px"><div class="progress-bar" style="width: {{ $cat['percent'] }}%; background: #C4512B"></div></div>
+            </div>
+        @empty
+            <div class="small text-body-secondary">No expenses recorded in {{ $year }}.</div>
+        @endforelse
+        @if ($e['latest']->isNotEmpty())
+            <div class="border-top pt-2 mt-2 small">
+                <div class="gs-label mb-1">Latest</div>
+                @foreach ($e['latest'] as $item)
+                    <div class="d-flex justify-content-between gap-2"><span class="text-truncate">{{ $item['date']->format('j M') }} &middot; {{ $item['description'] }}</span><span>{{ formatAmount($item['amount']) }}</span></div>
+                @endforeach
+            </div>
+        @endif
+    </div>
 </div>
-<div class="col-lg-6">
+</div>
+<div class="col-lg-6 d-flex flex-column">
 {{-- Loans --}}
 @php
     $onTrack = max(0, $l['outstanding'] - $l['overdue_total']);
@@ -147,8 +154,8 @@
     $waiting = ($l['counts']['Pending'] ?? 0) + ($l['counts']['Approved'] ?? 0);
     $profitPct = $p['expected'] > 0 ? min(100, (int) round($p['earned'] / $p['expected'] * 100)) : 0;
 @endphp
-<div class="mb-3">
-    <div class="gs-card d-flex flex-column">
+<div class="mb-3 flex-grow-1 d-flex flex-column">
+    <div class="gs-card flex-grow-1 d-flex flex-column">
         <div class="d-flex justify-content-between align-items-baseline mb-2">
             <h6 class="mb-0 fw-bold">Loans</h6>
             @can('View Loans')<a href="{{ route('loans.index') }}" class="small">All loans &rarr;</a>@endcan
@@ -195,31 +202,6 @@
     </div>
 </div>
 
-{{-- Expenses --}}
-<div class="mb-3">
-    <div class="gs-card">
-        <div class="d-flex justify-content-between align-items-baseline mb-2">
-            <h6 class="mb-0 fw-bold">Expenses &middot; {{ $year }}</h6>
-            <span class="fs-5 fw-bold">{{ formatAmount($e['total']) }}</span>
-        </div>
-        @forelse ($e['categories'] as $cat)
-            <div class="small mb-2">
-                <div class="d-flex justify-content-between"><span>{{ $cat['name'] }}</span><b>{{ formatAmount($cat['total']) }}</b></div>
-                <div class="progress" style="height: 7px"><div class="progress-bar" style="width: {{ $cat['percent'] }}%; background: #C4512B"></div></div>
-            </div>
-        @empty
-            <div class="small text-body-secondary">No expenses recorded in {{ $year }}.</div>
-        @endforelse
-        @if ($e['latest']->isNotEmpty())
-            <div class="border-top pt-2 mt-2 small">
-                <div class="gs-label mb-1">Latest</div>
-                @foreach ($e['latest'] as $item)
-                    <div class="d-flex justify-content-between gap-2"><span class="text-truncate">{{ $item['date']->format('j M') }} &middot; {{ $item['description'] }}</span><span>{{ formatAmount($item['amount']) }}</span></div>
-                @endforeach
-            </div>
-        @endif
-    </div>
-</div>
 </div>
 
 @endsection
