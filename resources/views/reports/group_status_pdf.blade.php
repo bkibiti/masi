@@ -116,7 +116,7 @@
                     <td class="r red">{{ $n($loan['outstanding']) }}</td>
                     <td class="r">{{ $loan['repaid'] }}%</td>
                     <td class="red">
-                        @if ($loan['since'])Overdue since {{ $loan['since']->format('j M Y') }}@else Overdue @endif
+                        @if ($loan['penalty_only'])Penalty unpaid @elseif ($loan['since'])Overdue since {{ $loan['since']->format('j M Y') }}@else Overdue @endif
                     </td>
                 </tr>
             @endforeach

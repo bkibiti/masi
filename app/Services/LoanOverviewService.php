@@ -157,8 +157,16 @@ class LoanOverviewService
         }
 
         $today = now()->toDateString();
+        $installmentsLeft = (float) $loan->installments->sum(fn ($i) => $i->balance());
+        $penaltiesLeft = (float) $loan->penalties->sum(fn ($p) => $p->balance());
+
+        // Every installment paid, only penalties left: say so, rather than a bare "overdue".
+        if ($installmentsLeft <= 0 && $penaltiesLeft > 0) {
+            return ['text' => formatAmount($penaltiesLeft).' penalty unpaid', 'overdue' => true];
+        }
+
         $overdue = (float) $loan->installments->filter(fn ($i) => $i->due_date->toDateString() < $today)->sum(fn ($i) => $i->balance())
-            + (float) $loan->penalties->sum(fn ($p) => $p->balance());
+            + $penaltiesLeft;
         if ($overdue > 0) {
             return ['text' => formatAmount($overdue).' overdue', 'overdue' => true];
         }
@@ -170,11 +178,20 @@ class LoanOverviewService
             : ['text' => '—', 'overdue' => false];
     }
 
-    /** Share of the installments already paid, 0-100. */
+    /**
+     * Share of the loan repaid, 0-100: installments and penalties paid against installments and
+     * penalties charged. Never 100 while anything (an installment or a penalty) is still unpaid.
+     */
     public function repaidPercent(Loan $loan): int
     {
-        $total = (float) $loan->installments->sum('amount');
+        $total = (float) $loan->installments->sum('amount') + (float) $loan->penalties->sum('amount');
+        if ($total <= 0) {
+            return 0;
+        }
 
-        return $total > 0 ? (int) min(100, round((float) $loan->installments->sum('amount_paid') / $total * 100)) : 0;
+        $paid = (float) $loan->installments->sum('amount_paid') + (float) $loan->penalties->sum('amount_paid');
+        $pct = (int) min(100, round($paid / $total * 100));
+
+        return $loan->outstandingBalance() > 0 ? min(99, $pct) : $pct;
     }
 }

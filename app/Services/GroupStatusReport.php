@@ -99,6 +99,8 @@ class GroupStatusReport
             'outstanding' => (float) $loan->outstandingBalance(),
             'repaid' => $this->loanOverview->repaidPercent($loan),
             'last_due' => $loan->periodEndDate(),
+            'penalty_only' => $loan->installments->sum(fn (LoanInstallment $i) => $i->balance()) <= 0
+                && $loan->penalties->sum(fn ($p) => $p->balance()) > 0,
             'since' => $loan->installments->sortBy('due_date')
                 ->first(fn (LoanInstallment $i) => $i->balance() > 0 && $i->due_date->toDateString() < $today)?->due_date,
         ];

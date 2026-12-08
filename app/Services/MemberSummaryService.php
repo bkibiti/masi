@@ -88,7 +88,7 @@ class MemberSummaryService
                 'overdue' => $loan->isOverdue($today),
                 'outstanding' => $loan->outstandingBalance(),
                 'amount' => $loan->effectiveAmount(),
-                'progress' => $totalPayable > 0 ? (int) round(($totalPayable - (float) $unpaid->sum(fn ($i) => $i->balance())) / $totalPayable * 100) : 0,
+                'progress' => app(LoanOverviewService::class)->repaidPercent($loan),
                 'paid_count' => $installments->filter(fn (LoanInstallment $i) => $i->isFullyPaid())->count(),
                 'installment_count' => $installments->count(),
                 'next' => $next ? ['amount' => $next->balance(), 'due_date' => $next->due_date] : null,
